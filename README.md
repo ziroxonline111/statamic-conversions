@@ -1,5 +1,7 @@
 # Karelia Conversions
 
+**[Buy on the Statamic Marketplace](https://statamic.com/addons/karelia-labs/karelia-conversions)** · [Product page](https://karelialabs.com/tools/karelia-conversions) · [Documentation](https://ziroxonline111.github.io/karelia-labs/products/karelia-conversions/docs/)
+
 **Server-side conversion tracking for Statamic.** When a visitor sends a form, signs up or pays for a Cargo order, Karelia Conversions sends the conversion from your server to the **Meta Conversions API**, **Google Analytics 4** (Measurement Protocol) and the **TikTok Events API**. Ad blockers, Safari's tracking prevention and lost cookies no longer hide those conversions from the ad platforms.
 
 - **Forms without code.** Pick the forms that count as leads in the Control Panel. Email, phone and name fields are found automatically.
