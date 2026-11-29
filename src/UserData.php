@@ -115,9 +115,14 @@ final class UserData
             $h = Str::lower((string) $handle);
             $type = $fieldTypes[$handle] ?? null;
 
-            if (! isset($user['email']) && ($type === 'email' || $h === 'email' || str_contains($h, 'email') || str_contains($h, 'e_mail'))) {
+            // A field named like "email_opt_in" or "phone_consent" holds a yes or no,
+            // so only an actual address or number is taken.
+            $looksLikeEmail = $type === 'email' || $h === 'email' || str_contains($h, 'email') || str_contains($h, 'e_mail');
+            $looksLikePhone = preg_match('/(^|_)(phone|tel|telephone|mobile|cell)(_|$)/', $h) === 1;
+
+            if (! isset($user['email']) && $looksLikeEmail && self::email((string) $value)) {
                 $user['email'] = (string) $value;
-            } elseif (! isset($user['phone']) && preg_match('/(^|_)(phone|tel|telephone|mobile|cell)(_|$)/', $h)) {
+            } elseif (! isset($user['phone']) && $looksLikePhone && self::phoneDigits((string) $value)) {
                 $user['phone'] = (string) $value;
             } elseif (! isset($user['first_name']) && in_array($h, ['first_name', 'firstname', 'given_name', 'fname'], true)) {
                 $user['first_name'] = (string) $value;

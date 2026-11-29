@@ -35,32 +35,58 @@ class Conversions
         return $this->platforms()->get($key);
     }
 
-    /** Queue the conversion (or send it right after the response). */
+    /**
+     * Queue the conversion (or send it right after the response). Never throws:
+     * measuring a form, a sign-up or a payment must not break it.
+     */
     public function track(Conversion $conversion): void
     {
-        if (! Settings::enabled()) {
+        try {
+            if (! Settings::enabled()) {
+                return;
+            }
+
+            if (! $conversion->consent) {
+                app(EventLog::class)->record($conversion, $this->platforms()
+                    ->filter(fn (Platform $p) => $p->on())
+                    ->map(fn () => Result::skipped(__('No consent'))->toArray())
+                    ->all());
+
+                return;
+            }
+
+            if ($this->platforms()->filter(fn (Platform $p) => $p->on())->isEmpty()) {
+                return;
+            }
+
+            $job = new SendConversion($conversion->toArray());
+        } catch (\Throwable $e) {
+            report($e);
+
             return;
         }
-
-        if (! $conversion->consent) {
-            app(EventLog::class)->record($conversion, $this->platforms()
-                ->filter(fn (Platform $p) => $p->on())
-                ->map(fn () => Result::skipped(__('No consent'))->toArray())
-                ->all());
-
-            return;
-        }
-
-        if ($this->platforms()->filter(fn (Platform $p) => $p->on())->isEmpty()) {
-            return;
-        }
-
-        $job = new SendConversion($conversion->toArray());
 
         if ($queue = Settings::queue()) {
-            dispatch($job)->onConnection($queue);
-        } else {
+            try {
+                dispatch($job)->onConnection($queue);
+
+                return;
+            } catch (\Throwable $e) {
+                report($e);
+
+                // A sync queue already ran the job, so sending again would count it twice.
+                if (config("queue.connections.{$queue}.driver") === 'sync') {
+                    return;
+                }
+
+                // The queue is down or not set up: send it after the response instead.
+            }
+        }
+
+        try {
             dispatch($job)->afterResponse();
+        } catch (\Throwable $e) {
+            report($e);
         }
     }
 

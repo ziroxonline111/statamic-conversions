@@ -11,7 +11,7 @@
 - **Personal data is hashed** (SHA-256) on your server before it is sent, normalised the way each platform matches it: email, phone and names always, and the address too for Meta. Google Analytics 4 requires city, postcode and country in plain text. Nothing personal is logged.
 - **A log in the Control Panel** shows every conversion, where it came from, its value and each platform's answer, with a dashboard widget for the last 30 days.
 - **Test buttons** send a test event to Meta (Test Events), TikTok (test code) and GA4's validation endpoint.
-- **No slowdown for visitors.** Conversions are sent after the response, or on your queue.
+- **No slowdown for visitors, and nothing breaks.** Conversions are sent after the response, or on your queue. If the queue is down, they are sent after the response instead, and the visitor's form, sign-up or payment always goes through.
 
 Requires Statamic 6.20 or later (Core or Pro) and PHP 8.3 or later.
 
@@ -164,7 +164,7 @@ php artisan vendor:publish --tag=statamic-conversions-config
 | Setting | Default | What it does |
 |---|---|---|
 | `KARELIA_CONVERSIONS_ENABLED` | `true` | Switch all sending off, e.g. on staging |
-| `KARELIA_CONVERSIONS_QUEUE` | none | Queue connection. Without one, conversions are sent right after the response |
+| `KARELIA_CONVERSIONS_QUEUE` | none | Queue connection. Without one, or when the queue is down, conversions are sent right after the response |
 | `KARELIA_CONVERSIONS_CONSENT` | `cookie` | `cookie` or `always` |
 | `KARELIA_CONVERSIONS_CONSENT_BANNER` | `own` | `own`, `cookiebot`, `cookieyes`, `complianz` or `custom` (the settings page wins) |
 | `KARELIA_CONVERSIONS_CURRENCY` | `USD` | Default currency |

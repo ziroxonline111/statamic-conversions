@@ -75,20 +75,22 @@ final class Conversion
             return $this;
         }
 
+        // Headers and cookies can hold broken characters. They are made valid
+        // UTF-8 here, so the conversion can always be queued and logged.
         $this->ip = $request->ip();
-        $this->userAgent = Str::limit((string) $request->userAgent(), 500, '');
+        $this->userAgent = self::clean(Str::limit((string) $request->userAgent(), 500, ''));
 
         // A form posts to /!/forms/..., so the page the visitor was on is the referer.
         $page = $request->headers->get('referer');
-        $this->url = $page && Str::startsWith($page, ['http://', 'https://']) ? $page : $request->fullUrl();
+        $this->url = self::clean($page && Str::startsWith($page, ['http://', 'https://']) ? $page : $request->fullUrl());
 
         $cookies = Attribution::rawCookies($request);
-        $this->cookies = array_filter([
+        $this->cookies = array_filter(array_map(fn ($value) => $value === null ? null : self::clean($value), [
             '_fbp' => $cookies['_fbp'] ?? null,
             '_fbc' => $cookies['_fbc'] ?? null,
             '_ga' => $cookies['_ga'] ?? null,
             '_ttp' => $cookies['_ttp'] ?? null,
-        ]);
+        ]));
         $this->attribution = Attribution::stored($cookies);
         $this->referrer = $this->attribution['referrer'] ?? null;
         $this->consent = Consent::granted($request);
@@ -96,10 +98,16 @@ final class Conversion
         return $this;
     }
 
+    /** Valid UTF-8: broken characters become "?". */
+    public static function clean(string $text): string
+    {
+        return mb_check_encoding($text, 'UTF-8') ? $text : mb_scrub($text, 'UTF-8');
+    }
+
     public function user(array $user): static
     {
         $this->user = array_filter(array_map(
-            fn ($v) => is_scalar($v) ? trim((string) $v) : null,
+            fn ($v) => is_scalar($v) ? self::clean(trim((string) $v)) : null,
             array_intersect_key($user, array_flip(['email', 'phone', 'first_name', 'last_name', 'city', 'zip', 'country', 'external_id']))
         ), fn ($v) => $v !== null && $v !== '');
 

@@ -37,7 +37,8 @@ class EventLog
         ];
 
         File::ensureDirectoryExists($this->directory());
-        File::append($this->path(Carbon::createFromTimestamp($conversion->time)), json_encode($line, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n");
+        // Broken characters become U+FFFD instead of an empty line.
+        File::append($this->path(Carbon::createFromTimestamp($conversion->time)), json_encode($line, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n");
 
         return $line;
     }

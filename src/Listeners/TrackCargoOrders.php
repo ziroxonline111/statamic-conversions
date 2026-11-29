@@ -24,6 +24,26 @@ class TrackCargoOrders
 
     public function created(object $event): void
     {
+        // Measuring a checkout must never break it.
+        try {
+            $this->remember($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    public function paid(object $event): void
+    {
+        // Runs inside the payment provider's webhook: an error here must not fail the payment.
+        try {
+            $this->track($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function remember(object $event): void
+    {
         $order = $event->order ?? null;
 
         if (! $order || ! Settings::trackOrders() || $this->looksLikeWebhook()) {
@@ -50,7 +70,7 @@ class TrackCargoOrders
         ], now()->addDays(14));
     }
 
-    public function paid(object $event): void
+    private function track(object $event): void
     {
         $order = $event->order ?? null;
 

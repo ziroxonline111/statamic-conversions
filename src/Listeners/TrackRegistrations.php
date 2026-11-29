@@ -11,6 +11,16 @@ class TrackRegistrations
 {
     public function handle(UserRegistered $event): void
     {
+        // Measuring a sign-up must never break it.
+        try {
+            $this->track($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function track(UserRegistered $event): void
+    {
         if (! Settings::trackRegistrations()) {
             return;
         }

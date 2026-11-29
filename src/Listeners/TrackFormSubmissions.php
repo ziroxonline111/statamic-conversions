@@ -12,6 +12,16 @@ class TrackFormSubmissions
 {
     public function handle(SubmissionCreated $event): void
     {
+        // Measuring a form must never break it for the visitor.
+        try {
+            $this->track($event);
+        } catch (\Throwable $e) {
+            report($e);
+        }
+    }
+
+    private function track(SubmissionCreated $event): void
+    {
         $submission = $event->submission;
         $form = $submission?->form();
 

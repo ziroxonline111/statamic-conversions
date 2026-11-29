@@ -66,7 +66,10 @@ class ServiceProvider extends AddonServiceProvider
             __DIR__.'/../config/conversions.php' => config_path('statamic/conversions.php'),
         ], 'statamic-conversions-config');
 
-        $this->registerSettingsBlueprint(fn () => Settings::blueprint());
+        // Statamic 6.30 and later build the settings blueprint when the page opens,
+        // in the user's language. Earlier versions of Statamic 6 need it right away.
+        $lazy = str_contains((string) (new \ReflectionMethod(AddonServiceProvider::class, 'registerSettingsBlueprint'))->getParameters()[0]->getType(), 'Closure');
+        $this->registerSettingsBlueprint($lazy ? fn () => Settings::blueprint() : Settings::blueprint());
 
         // Cargo is optional: only listen when it is installed.
         if (class_exists(TrackCargoOrders::CREATED)) {
